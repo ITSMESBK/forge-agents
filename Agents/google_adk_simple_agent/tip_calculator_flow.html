@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Interactive flow diagram for the Google ADK tip calculator example.">
+  <title>Tip Calculator Agent — Interactive Flow</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: "Segoe UI", Arial, sans-serif;
+      color: #172033;
+      background: #f3f6fb;
+      font-synthesis: none;
+    }
+
+    * { box-sizing: border-box; }
+
+    body { margin: 0; min-width: 320px; }
+
+    main {
+      width: min(100% - 32px, 960px);
+      margin: 36px auto;
+    }
+
+    h1 { margin: 0; font-size: clamp(1.7rem, 4vw, 2.4rem); }
+
+    .intro { color: #536078; line-height: 1.6; margin: 10px 0 24px; }
+
+    .panel, .step-details {
+      background: #fff;
+      border: 1px solid #dfe5ef;
+      border-radius: 14px;
+      box-shadow: 0 8px 26px #1e315010;
+      padding: 20px;
+    }
+
+    .controls {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr)) auto;
+      gap: 14px;
+      align-items: end;
+    }
+
+    label { display: grid; gap: 7px; color: #35415a; font-weight: 600; }
+
+    input {
+      width: 100%;
+      border: 1px solid #b9c4d5;
+      border-radius: 8px;
+      padding: 10px 12px;
+      color: inherit;
+      font: inherit;
+    }
+
+    input:focus-visible, button:focus-visible {
+      outline: 3px solid #8cb8ff;
+      outline-offset: 2px;
+    }
+
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+    button {
+      border: 1px solid #b9c4d5;
+      border-radius: 8px;
+      padding: 10px 14px;
+      background: #fff;
+      color: #172033;
+      cursor: pointer;
+      font: inherit;
+      font-weight: 600;
+    }
+
+    button.primary { color: #fff; background: #215bd6; border-color: #215bd6; }
+    button:hover { filter: brightness(.96); }
+
+    .diagram {
+      display: grid;
+      justify-items: center;
+      gap: 10px;
+      margin: 24px 0;
+    }
+
+    .node {
+      width: min(100%, 520px);
+      text-align: left;
+      display: flex;
+      align-items: center;
+      gap: 13px;
+      padding: 13px 16px;
+      border: 2px solid #dfe5ef;
+      border-radius: 12px;
+      background: #fff;
+      transition: border-color .2s, background-color .2s, transform .2s;
+    }
+
+    .node.active {
+      border-color: #215bd6;
+      background: #edf4ff;
+      transform: translateY(-1px);
+    }
+
+    .node.complete { border-color: #45a879; }
+    .node[aria-current="step"] { box-shadow: 0 0 0 3px #215bd626; }
+
+    .icon {
+      display: grid;
+      place-items: center;
+      flex: 0 0 34px;
+      height: 34px;
+      border-radius: 50%;
+      color: #215bd6;
+      background: #e8f0ff;
+      font-weight: 700;
+    }
+
+    .node strong { display: block; }
+    .node small { display: block; margin-top: 3px; color: #61708a; font-weight: 400; }
+    .arrow { color: #8492a8; font-size: 1.35rem; line-height: 1; }
+
+    .branches {
+      width: min(100%, 700px);
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .branches .node { width: 100%; }
+    .branch-label { color: #536078; font-size: .82rem; font-weight: 700; }
+
+    .step-details { min-height: 116px; }
+    .step-details h2 { margin: 0 0 8px; font-size: 1.1rem; }
+    .step-details p { margin: 0; color: #536078; line-height: 1.6; }
+    .result { margin-top: 8px !important; color: #172033 !important; font-weight: 600; }
+
+    .note { margin: 18px 2px 0; color: #61708a; font-size: .9rem; line-height: 1.5; }
+
+    @media (max-width: 680px) {
+      main { margin: 22px auto; }
+      .controls { grid-template-columns: 1fr 1fr; }
+      .actions { grid-column: 1 / -1; }
+      .branches { grid-template-columns: 1fr; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Tip Calculator Agent Flow</h1>
+    <p class="intro">
+      Follow how a user request moves through the Google ADK agent and its Python tool.
+      Change the example values and step through the flow.
+    </p>
+
+    <section class="panel" aria-label="Flow controls">
+      <div class="controls">
+        <label for="bill">Bill amount ($)
+          <input id="bill" type="number" min="0" step="0.01" value="42.80">
+        </label>
+        <label for="percent">Tip percentage (%)
+          <input id="percent" type="number" min="0" step="0.1" value="15">
+        </label>
+        <div class="actions">
+          <button class="primary" id="next" type="button">Next step</button>
+          <button id="reset" type="button">Reset</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="diagram" aria-label="Interactive agent flow diagram">
+      <button class="node" data-step="request" type="button">
+        <span class="icon">1</span><span><strong>User request</strong><small>“Calculate a tip on my bill.”</small></span>
+      </button>
+      <span class="arrow" aria-hidden="true">↓</span>
+      <button class="node" data-step="agent" type="button">
+        <span class="icon">2</span><span><strong>ADK agent reads the request</strong><small>Uses its instructions to identify the needed values.</small></span>
+      </button>
+      <span class="arrow" aria-hidden="true">↓</span>
+      <button class="node" data-step="decision" type="button">
+        <span class="icon">?</span><span><strong>Are both values provided?</strong><small>Bill amount and tip percentage</small></span>
+      </button>
+      <div class="branches">
+        <div>
+          <p class="branch-label">NO · ask for missing details</p>
+          <button class="node" data-step="ask" type="button">
+            <span class="icon">↩</span><span><strong>Agent asks a follow-up</strong><small>The user supplies the missing value, then the agent checks again.</small></span>
+          </button>
+        </div>
+        <div>
+          <p class="branch-label">YES · continue</p>
+          <button class="node" data-step="tool" type="button">
+            <span class="icon">3</span><span><strong>Call calculate_tip</strong><small>ADK invokes the Python function tool.</small></span>
+          </button>
+        </div>
+      </div>
+      <span class="arrow" aria-hidden="true">↓</span>
+      <button class="node" data-step="calculate" type="button">
+        <span class="icon">4</span><span><strong>Python calculates the amounts</strong><small>tip = bill × percentage ÷ 100; total = bill + tip</small></span>
+      </button>
+      <span class="arrow" aria-hidden="true">↓</span>
+      <button class="node" data-step="return" type="button">
+        <span class="icon">5</span><span><strong>Tool returns the result</strong><small>Structured values go back to the agent.</small></span>
+      </button>
+      <span class="arrow" aria-hidden="true">↓</span>
+      <button class="node" data-step="answer" type="button">
+        <span class="icon">6</span><span><strong>Agent explains the answer</strong><small>Bill, tip, and final total are shown to the user.</small></span>
+      </button>
+    </section>
+
+    <section class="step-details" aria-live="polite" aria-atomic="true">
+      <h2 id="detail-title">Ready to explore</h2>
+      <p id="detail-text">Select “Next step” to follow the request through the agent.</p>
+      <p class="result" id="result" hidden></p>
+    </section>
+    <p class="note">
+      This page is a visual walkthrough. It calculates the example locally in your browser;
+      it does not call Gemini or run the ADK agent.
+    </p>
+  </main>
+
+  <script>
+    const steps = {
+      request: {
+        title: "1. User request",
+        text: "The user asks for a tip calculation and provides a bill amount and tip percentage."
+      },
+      agent: {
+        title: "2. ADK agent reads the request",
+        text: "The agent follows its instruction to collect both values and use calculate_tip for the arithmetic."
+      },
+      decision: {
+        title: "Decision: are both values available?",
+        text: "If either value is missing, the agent asks the user. If both are present, it can call the tool."
+      },
+      ask: {
+        title: "Missing value: ask the user",
+        text: "The agent requests the bill amount or tip percentage that is missing, then checks the updated request again."
+      },
+      tool: {
+        title: "3. Call calculate_tip",
+        text: "ADK makes the Python function available as a tool. The agent provides the bill amount and tip percentage."
+      },
+      calculate: {
+        title: "4. Python calculates the amounts",
+        text: "The tool computes the tip and total, rounding money values to two decimal places.",
+        calculate: true
+      },
+      return: {
+        title: "5. Tool returns the result",
+        text: "The function returns the bill, percentage, tip, and total to the ADK agent.",
+        calculate: true
+      },
+      answer: {
+        title: "6. Agent explains the answer",
+        text: "The agent turns the tool result into a clear response for the user.",
+        calculate: true
+      }
+    };
+
+    const flow = ["request", "agent", "decision", "tool", "calculate", "return", "answer"];
+    const buttons = [...document.querySelectorAll(".node")];
+    const title = document.querySelector("#detail-title");
+    const detail = document.querySelector("#detail-text");
+    const result = document.querySelector("#result");
+    let currentIndex = -1;
+
+    function showStep(stepName) {
+      const step = steps[stepName];
+      const selectedIndex = flow.indexOf(stepName);
+      if (selectedIndex !== -1) currentIndex = selectedIndex;
+
+      buttons.forEach((button) => {
+        const selected = button.dataset.step === stepName;
+        const completed = selectedIndex !== -1 && flow.indexOf(button.dataset.step) < selectedIndex;
+        button.classList.toggle("active", selected);
+        button.classList.toggle("complete", completed);
+        if (selected) button.setAttribute("aria-current", "step");
+        else button.removeAttribute("aria-current");
+      });
+
+      title.textContent = step.title;
+      detail.textContent = step.text;
+      result.hidden = !step.calculate;
+      if (step.calculate) {
+        const bill = Number(document.querySelector("#bill").value);
+        const percent = Number(document.querySelector("#percent").value);
+        if (!Number.isFinite(bill) || !Number.isFinite(percent) || bill < 0 || percent < 0) {
+          result.textContent = "Enter valid non-negative bill and percentage values to see the result.";
+        } else {
+          const tip = Math.round((bill * percent / 100 + Number.EPSILON) * 100) / 100;
+          const total = Math.round((bill + tip + Number.EPSILON) * 100) / 100;
+          result.textContent = `Bill: $${bill.toFixed(2)} · Tip: $${tip.toFixed(2)} · Total: $${total.toFixed(2)}`;
+        }
+      }
+    }
+
+    document.querySelector("#next").addEventListener("click", () => {
+      currentIndex = (currentIndex + 1) % flow.length;
+      showStep(flow[currentIndex]);
+    });
+
+    document.querySelector("#reset").addEventListener("click", () => {
+      currentIndex = -1;
+      buttons.forEach((button) => {
+        button.classList.remove("active", "complete");
+        button.removeAttribute("aria-current");
+      });
+      title.textContent = "Ready to explore";
+      detail.textContent = "Select “Next step” to follow the request through the agent.";
+      result.hidden = true;
+    });
+
+    buttons.forEach((button) => {
+      button.addEventListener("click", () => showStep(button.dataset.step));
+    });
+  </script>
+</body>
+</html>
